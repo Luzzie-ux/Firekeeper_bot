@@ -1,7 +1,7 @@
 import discord 
 from discord.ext import commands
 
-class AutoMod(commands.Cog):
+class automod(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
@@ -38,4 +38,4 @@ class AutoMod(commands.Cog):
             print("channel not found.")
         
 def setup(bot):
-    bot.add_cog(AutoMod(bot))
+    bot.add_cog(automod(bot))

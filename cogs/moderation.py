@@ -1,9 +1,8 @@
 import discord 
-from discord.ext import commands, option
+from discord.ext import commands
 from datetime import datetime, timedelta
 
-
-class Moderation(commands.cog):
+class Moderation(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
@@ -15,8 +14,8 @@ class Moderation(commands.cog):
         description="Clears messages in the channel."
     )
     @commands.has_permissions(manage_messages=True)
-    async def clear (self, interaction, amount: int = 1):
-        await interaction.respond(f"Deleting {amount} messages...", ephemeral=True)
+    async def clear(self, interaction, amount: int = 1):
+        await interaction.response.send_message(f"Deleting {amount} messages...", ephemeral=True)
         await interaction.channel.purge(limit=amount)
 
     # ------------------------
@@ -27,59 +26,56 @@ class Moderation(commands.cog):
         description="Locks the current channel, preventing members from sending messages."
     )
     @commands.has_permissions(manage_channels=True)
-    async def lock (self, interaction):
+    async def lock(self, interaction):
         overwrite = interaction.channel.overwrites_for(interaction.guild.default_role)
         overwrite.send_messages = False
         await interaction.channel.set_permissions(interaction.guild.default_role, overwrite=overwrite)
-        await interaction.respond(f"{interaction.channel.mention} has been locked.", ephemeral=True)
+        await interaction.response.send_message(f"{interaction.channel.mention} has been locked.", ephemeral=True)
+    
     # ------------------------
     # Unlock Channel
     # ------------------------
     @commands.slash_command(
-            name="unlock",
-            description="Unlocks the current channel, allowing members to send messages."
+        name="unlock",
+        description="Unlocks the current channel, allowing members to send messages."
     )
     @commands.has_permissions(manage_channels=True)
-    async def unlock (self, interaction):
+    async def unlock(self, interaction):
         overwrite = interaction.channel.overwrites_for(interaction.guild.default_role)
         overwrite.send_messages = True
         await interaction.channel.set_permissions(interaction.guild.default_role, overwrite=overwrite)
-        await interaction.respond(f"{interaction.channel.mention} has been unlocked.", ephemeral=True)
+        await interaction.response.send_message(f"{interaction.channel.mention} has been unlocked.", ephemeral=True)
+    
     # ------------------------
-    # Timeout (done)
+    # Timeout
     # ------------------------
     @commands.slash_command(
         name="timeout",
         description="send a warning to a specific user, putting them into timeout."
     )
-    @commands.has_permissons(timeout_members=True)
-    async def timeout (self, interaction, member: discord.Member, duration: int, reason: str= "No reason provided"):
+    @commands.has_permissions(moderate_members=True)
+    async def timeout(self, interaction, member: discord.Member, duration: int, reason: str = "No reason provided"):
         
-        until = datetime.timezone.utc() + timedelta(minutes=5)
+        until = discord.utils.utcnow() + timedelta(minutes=duration)
         await member.timeout(until=until, reason=reason)
-        await interaction.send(f"{member.mention} has been put in the shame corner because {reason}, for **{duration} minutes**")
-
+        
         embed = discord.Embed(
             title="Shame Corner",
-            description=f"{member.mention} has been put in timeout.",
-            color=discord.Color.gray
+            description=f"{member.mention} has been put in timeout for **{duration} minutes**.\nReason: {reason}",
+            color=discord.Color.dark_gray()  # Added () - this was missing
         )
-        await interaction.followup.send(embed=embed)
+        await interaction.response.send_message(embed=embed)
 
     # ------------------------
-    # Warning (half done, missing kicked and last warning texts)
+    # Warning
     # ------------------------
     @commands.Cog.listener()
-    async def on_member_update(self, before: discord.Member, after: discord.Membe):
+    async def on_member_update(self, before: discord.Member, after: discord.Member):
         if before.communication_disabled_until is None and after.communication_disabled_until is not None:
-            # Member was just timed out
             try:
                 await after.send("Watch yourself, you are on the blacklist")
             except discord.Forbidden:
-                # Can't DM them
                 pass
-
-            # (Optional) Check for timeout being removed
         elif before.communication_disabled_until is not None and after.communication_disabled_until is None:
             try:
                 await after.send("Your timeout has been removed. Behave!")
@@ -87,59 +83,55 @@ class Moderation(commands.cog):
                 pass
 
     # ------------------------
-    # Kick (done)
+    # Kick
     # ------------------------
     @commands.slash_command(
-            name="Kick",
-            description="Kicks a chosen member from the server."
+        name="kick",
+        description="Kicks a chosen member from the server."
     )
     @commands.has_permissions(kick_members=True)
-    async def kick (self, interaction, member: discord.Member, *, reason="No reason provided"):
+    async def kick(self, interaction, member: discord.Member, reason: str = "No reason provided"):  # REMOVED *
         await member.kick(reason=reason)
-        await interaction.send(f"{member} has been kicked. Reason: {reason}")
-
+        
         embed = discord.Embed(
             title="Member Kicked",
             description=f"{member.mention} has been kicked.",
-            color=discord.color.orange
+            color=discord.Color.orange()  # Added ()
         )
-        if reason:
-            embed.add.field(name="Reason", value=reason)
-
-        await interaction.followup.send(embed=embed, ephemeral=True)
+        embed.add_field(name="Reason", value=reason)
+        await interaction.response.send_message(embed=embed)
 
     # ------------------------
-    # Ban (done)
+    # Ban
     # ------------------------
     @commands.slash_command(
-            name="Ban",
-            description="Ban a member from the server."
+        name="ban",
+        description="Ban a member from the server."
     )
     @commands.has_permissions(ban_members=True)
-    async def ban (self, interaction, member: discord.Member, *, reason="No reason provided"):
+    async def ban(self, interaction, member: discord.Member, reason: str = "No reason provided"):  # REMOVED *
         await member.ban(reason=reason)
-        await interaction.send(f"{member} has been banned. Reason: {reason}")
 
         embed = discord.Embed(
             title="Member Banned",
             description=f"{member.mention} has been banned.",
             color=discord.Color.red()
         )
-        if reason:
-            embed.add_field(name="Reason", value=reason)
-
-        await interaction.followup.send(embed=embed, ephemeral=True)
+        embed.add_field(name="Reason", value=reason)
+        await interaction.response.send_message(embed=embed)
 
     # ------------------------
-    # Unban (not done)
+    # Unban
     # ------------------------
     @commands.slash_command(
-            name="Unban",
-            description="Unbans a previous banned member."
+        name="unban",
+        description="Unbans a previously banned member."
     )
-    @commands.has_permissions(unban_members=True)
-    async def unban (self, interaction, user):
-        await user.unban()
+    @commands.has_permissions(ban_members=True)
+    async def unban(self, interaction, user_id: str):
+        user = await self.bot.fetch_user(int(user_id))
+        await interaction.guild.unban(user)
+        await interaction.response.send_message(f"{user.name} has been unbanned.")
 
 def setup(bot):
     bot.add_cog(Moderation(bot))
