@@ -20,6 +20,32 @@ class Moderation(commands.cog):
         await interaction.channel.purge(limit=amount)
 
     # ------------------------
+    # Lock Channel 
+    # ------------------------
+    @commands.slash_command(
+        name="lock",
+        description="Locks the current channel, preventing members from sending messages."
+    )
+    @commands.has_permissions(manage_channels=True)
+    async def lock (self, interaction):
+        overwrite = interaction.channel.overwrites_for(interaction.guild.default_role)
+        overwrite.send_messages = False
+        await interaction.channel.set_permissions(interaction.guild.default_role, overwrite=overwrite)
+        await interaction.respond(f"{interaction.channel.mention} has been locked.", ephemeral=True)
+    # ------------------------
+    # Unlock Channel
+    # ------------------------
+    @commands.slash_command(
+            name="unlock",
+            description="Unlocks the current channel, allowing members to send messages."
+    )
+    @commands.has_permissions(manage_channels=True)
+    async def unlock (self, interaction):
+        overwrite = interaction.channel.overwrites_for(interaction.guild.default_role)
+        overwrite.send_messages = True
+        await interaction.channel.set_permissions(interaction.guild.default_role, overwrite=overwrite)
+        await interaction.respond(f"{interaction.channel.mention} has been unlocked.", ephemeral=True)
+    # ------------------------
     # Timeout (done)
     # ------------------------
     @commands.slash_command(
