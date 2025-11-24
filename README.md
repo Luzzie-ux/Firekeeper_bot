@@ -1,4 +1,4 @@
-# Firekeeper_bot just a bot for discord
+# Firekeeper_bot not only a bot for discord, but a base model for all bots!
 
 **Functionalities to add:**
  Introductions 
