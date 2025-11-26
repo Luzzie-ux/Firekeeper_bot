@@ -1,6 +1,5 @@
 import discord
 from discord.ext import commands
-
 class del_logs(commands.Cog):
     def __init__(self, bot):
         self.bot = bot

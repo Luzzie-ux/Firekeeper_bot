@@ -1,3 +1,5 @@
 /.venv
 /.env
+/warns.json
+*.pyc
 __pycache__/

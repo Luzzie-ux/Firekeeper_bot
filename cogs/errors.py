@@ -2,7 +2,6 @@
 # Posted by Łukasz Kwieciński
 # Retrieved 2025-11-18, License - CC BY-SA 4.0
 from discord.ext import commands
-
 class SomeCog(commands.Cog): #ainda fazer
     def __init__(self, bot):
         self.bot = bot
