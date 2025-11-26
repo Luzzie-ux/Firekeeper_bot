@@ -1,7 +1,6 @@
 import discord 
 from discord.ext import commands
-
-class automod(commands.Cog):
+class AutoMod(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
 
@@ -12,7 +11,18 @@ class automod(commands.Cog):
     async def on_member_join(self,member: discord.Member):
         canal= self.bot.get_channel(1440743534926893137)
         if canal:
-            await canal.send (f"{member.mention} Welcome to the Firelink Shrine Ashen One! How can I be of use today?")
+            await canal.send (f"{member.mention}")
+
+            embed = discord.Embed(
+                title=f"Bem vindo/a {member.name} !",
+                color=discord.Color.purple()
+            )
+            embed .add_field(name="Greetings, Ashen One!", value="We're thrilled to have you join our community. Prepare to embark on an epic journey!")
+            embed .add_field(name="Introductions", value="Feel free to introduce yourself to the community!")
+            embed .add_field(name="Server Info", value="Check out the #info channel for server guidelines and important information.")
+            embed .add_field(name="Getting Started", value="Be sure to check out the #rules and #announcements channels to stay updated.")
+            embed .set_thumbnail(url=member.avatar.url)
+            await canal.send (embed=embed)
         else:
             print("channel not found.")
         try:
@@ -33,7 +43,15 @@ class automod(commands.Cog):
     async def on_member_remove(self,member):
         canal= self.bot.get_channel(1440743534926893137)
         if canal:
-            await canal.send (f"{member.mention} Farewell Ashen One, may the flames guide thee.")
+            await canal.send (f"{member.mention}")
+
+            embed = discord.Embed(
+                title=f"Goodbye {member.name} !",
+                color=discord.Color.purple()
+            )
+            embed .add_field(name="Farewell, Ashen One!", value="We're sad to see you go. May your journey ahead be filled with light and hope.")
+            embed .set_thumbnail(url=member.avatar.url)
+            await canal.send (embed=embed)
         else:
             print("channel not found.")
         

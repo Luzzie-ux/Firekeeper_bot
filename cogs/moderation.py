@@ -1,7 +1,6 @@
 import discord 
 from discord.ext import commands
 from datetime import datetime, timedelta
-
 class Moderation(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
@@ -65,22 +64,6 @@ class Moderation(commands.Cog):
             color=discord.Color.dark_gray()  # Added () - this was missing
         )
         await interaction.response.send_message(embed=embed)
-
-    # ------------------------
-    # Warning
-    # ------------------------
-    @commands.Cog.listener()
-    async def on_member_update(self, before: discord.Member, after: discord.Member):
-        if before.communication_disabled_until is None and after.communication_disabled_until is not None:
-            try:
-                await after.send("Watch yourself, you are on the blacklist")
-            except discord.Forbidden:
-                pass
-        elif before.communication_disabled_until is not None and after.communication_disabled_until is None:
-            try:
-                await after.send("Your timeout has been removed. Behave!")
-            except discord.Forbidden:
-                pass
 
     # ------------------------
     # Kick
