@@ -95,62 +95,6 @@ async def getid(ctx: commands.Context):
 
     await ctx.send("✔ IDs coletados com sucesso! Salvos em role_ids.json")
 
-@bot.command()
-@commands.has_permissions(manage_roles=True)
-async def addrole(ctx: commands.Context):
-    guild = ctx.guild
-
-    with open("roles.json", "r", encoding="utf-8") as f:
-        data = json.load(f)
-
-    for cargo in data["cargos"]:
-        # pular itens que são apenas comentários
-        if "_comentario" in cargo:
-            continue
-
-        nome = cargo["nome"]
-
-        # verificar se o cargo tem cor definida
-        if "cor" in cargo:
-            cor = discord.Color(int(cargo["cor"], 16))
-            await guild.create_role(name=nome, colour=cor)
-        else:
-            # criar cargo sem cor
-            await guild.create_role(name=nome)
-        
-    await ctx.send("✔ Todos os cargos do JSON foram criados com sucesso!")
-
-@bot.command()
-@commands.has_permissions(manage_roles=True)
-async def getid(ctx: commands.Context):
-    guild = ctx.guild
-
-    with open("roles.json", "r", encoding="utf-8") as f:
-        data = json.load(f)
-
-    role_ids = {}
-
-    for cargo in data["cargos"]:
-        # pular comentários do JSON
-        if "_comentario" in cargo:
-            continue
-
-        nome = cargo["nome"]
-
-        # procurar o cargo no servidor
-        role = discord.utils.get(guild.roles, name=nome)
-
-        if role:  # se o cargo existe, salva o ID
-            role_ids[nome] = role.id
-        else:
-            await ctx.send(f"⚠ Cargo não encontrado: {nome}")
-
-    # salvar IDs em JSON
-    with open("role_ids.json", "w", encoding="utf-8") as f:
-        json.dump(role_ids, f, indent=4)
-
-    await ctx.send("✔ IDs coletados com sucesso! Salvos em role_ids.json")
-
 #----------------------------------------------
 @bot.slash_command( #help command
     name = "help",
