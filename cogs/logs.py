@@ -1,6 +1,8 @@
 import discord
 from discord.ext import commands
 import re
+from config import FORBIDDEN_WORDS, BLACKLISTED_URLS
+
 class Logs(commands.Cog):
     """Cog central de monitoramento: menções, nicknames e palavras proibidas."""
     
@@ -30,19 +32,41 @@ class Logs(commands.Cog):
             embed.add_field(name="Canal", value=message.channel.mention)
             await log_channel.send(embed=embed)
 
-        # Mensagens com links ou palavras proibidas
-        forbidden_words = ["palavra1", "palavra2"]  # substitua pelas palavras que quer monitorar
-        url_pattern = r'https?://[^\s]+'
+        # Check for forbidden words
+        message_lower = message.content.lower()
+        found_forbidden_word = None
+        
+        for word in FORBIDDEN_WORDS:
+            # Use word boundaries to avoid false positives
+            pattern = r'\b' + re.escape(word.lower()) + r'\b'
+            if re.search(pattern, message_lower):
+                found_forbidden_word = word
+                break
+        
+        # Check for blacklisted URLs
+        found_blacklisted_url = False
+        for pattern in BLACKLISTED_URLS:
+            if re.search(pattern, message.content, re.IGNORECASE):
+                found_blacklisted_url = True
+                break
 
-        if any(word.lower() in message.content.lower() for word in forbidden_words) \
-            or re.search(url_pattern, message.content):
+        # Log if forbidden content found
+        if found_forbidden_word or found_blacklisted_url:
             embed = discord.Embed(
                 title="⚠ Conteúdo Suspeito Detectado",
-                description=message.content,
+                description=f"```{message.content[:1000]}```",  # Truncate long messages
                 color=discord.Color.red()
             )
             embed.set_author(name=message.author.display_name, icon_url=message.author.avatar.url)
-            embed.add_field(name="Canal", value=message.channel.mention)
+            embed.add_field(name="Canal", value=message.channel.mention, inline=True)
+            embed.add_field(name="Usuário ID", value=message.author.id, inline=True)
+            
+            if found_forbidden_word:
+                embed.add_field(name="Razão", value="Palavra proibida detectada", inline=False)
+            if found_blacklisted_url:
+                embed.add_field(name="Razão", value="Link suspeito detectado", inline=False)
+            
+            embed.timestamp = discord.utils.utcnow()
             await log_channel.send(embed=embed)
 
     # ------------------------
@@ -58,12 +82,13 @@ class Logs(commands.Cog):
             return
 
         embed = discord.Embed(
-            title="Nickname Alterado",
+            title="📝 Nickname Alterado",
             color=discord.Color.blurple()
         )
         embed.set_author(name=after.display_name, icon_url=after.avatar.url)
-        embed.add_field(name="Antes", value=before.nick or before.name)
-        embed.add_field(name="Depois", value=after.nick or after.name)
+        embed.add_field(name="Antes", value=before.nick or before.name, inline=True)
+        embed.add_field(name="Depois", value=after.nick or after.name, inline=True)
+        embed.timestamp = discord.utils.utcnow()
         await log_channel.send(embed=embed)
 
 

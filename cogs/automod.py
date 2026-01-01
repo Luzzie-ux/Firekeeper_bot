@@ -10,6 +10,8 @@ class AutoMod(commands.Cog):
     @commands.Cog.listener() 
     async def on_member_join(self,member: discord.Member):
         canal= self.bot.get_channel(1440743534926893137)
+        print(f"Canal found: {canal}")
+    
         if canal:
             await canal.send (f"{member.mention}")
 
@@ -26,12 +28,11 @@ class AutoMod(commands.Cog):
         else:
             print("channel not found.")
         try:
-            await member.send(f"Welcome to The Bonfire {member.name}, we hope you have fun and may the flames guide thee.")
-    
             embed = discord.Embed(
-                title="Welcome New Member!",
+                title="Our journey begins today!",
                 color=discord.Color.purple()
             )
+            embed .add_field(name=(f"Welcome to The Bonfire {member.name}"), value="we hope you have fun and may the flames guide thee.")
             await member.send(embed=embed)
 
         except discord.Forbidden:
@@ -56,4 +57,4 @@ class AutoMod(commands.Cog):
             print("channel not found.")
         
 def setup(bot):
-    bot.add_cog(automod(bot))
+    bot.add_cog(AutoMod(bot))
