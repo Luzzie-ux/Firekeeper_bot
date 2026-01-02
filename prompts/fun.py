@@ -1,6 +1,8 @@
 import discord 
 from discord.ext import commands
 import aiohttp
+import ssl
+import certifi
 class Fun(commands.Cog):
     def __init__(self, bot):
         self.bot = bot
@@ -42,37 +44,63 @@ class Fun(commands.Cog):
 
     @commands.command(name='meme')
     async def meme(self, ctx):
-        """Sends a random meme (image/GIF)."""
-        # Using a public meme API
-        url = "https://api.pymeme.repl.co/"  # or "/random" endpoint
-        async with aiohttp.ClientSession() as session:
-            async with session.get(url) as resp:
-                if resp.status != 200:
-                    await ctx.send("Could not fetch meme 😢")
-                    return
-                data = await resp.json()
-        meme = data.get("meme")
-        if not meme or "image url" not in meme:
-            await ctx.send("No meme found 😢")
-            return
-        image_url = meme["image url"]
-        await ctx.send(image_url)
+        """Sends a random meme from Reddit."""
+        try:
+            # Criar contexto SSL que aceita certificados
+            ssl_context = ssl.create_default_context()
+            ssl_context.check_hostname = False
+            ssl_context.verify_mode = ssl.CERT_NONE
+            
+            # Usar API do Reddit para memes
+            url = "https://meme-api.com/gimme"
+            
+            connector = aiohttp.TCPConnector(ssl=ssl_context)
+            async with aiohttp.ClientSession(connector=connector) as session:
+                async with session.get(url) as resp:
+                    if resp.status != 200:
+                        await ctx.send("Não consegui buscar um meme 😢")
+                        return
+                    data = await resp.json()
+            
+            if 'url' in data:
+                embed = discord.Embed(title=data.get('title', 'Meme'), color=discord.Color.random())
+                embed.set_image(url=data['url'])
+                embed.set_footer(text=f"👍 {data.get('ups', 0)} | r/{data.get('subreddit', 'memes')}")
+                await ctx.send(embed=embed)
+            else:
+                await ctx.send("Não encontrei nenhum meme 😢")
+        except Exception as e:
+            await ctx.send(f"Erro ao buscar meme: {str(e)}")
 
     @commands.command(name='quote')
     async def quote(self, ctx):
         """Sends a random motivational / funny quote."""
-        async with aiohttp.ClientSession() as session:
-            async with session.get("https://api.quotable.io/random") as resp:
-                if resp.status != 200:
-                    await ctx.send("Could not fetch quote 😢")
-                    return
-                data = await resp.json()
-        content = data.get("content")
-        author = data.get("author")
-        if content and author:
-            await ctx.send(f'"{content}" — {author}')
-        else:
-            await ctx.send("Could not get a quote 😢")
+        try:
+            # Criar contexto SSL que aceita certificados
+            ssl_context = ssl.create_default_context()
+            ssl_context.check_hostname = False
+            ssl_context.verify_mode = ssl.CERT_NONE
+            
+            connector = aiohttp.TCPConnector(ssl=ssl_context)
+            async with aiohttp.ClientSession(connector=connector) as session:
+                async with session.get("https://api.quotable.io/random") as resp:
+                    if resp.status != 200:
+                        await ctx.send("Não consegui buscar uma citação 😢")
+                        return
+                    data = await resp.json()
+            
+            content = data.get("content")
+            author = data.get("author")
+            
+            if content and author:
+                embed = discord.Embed(description=f'*"{content}"*', color=discord.Color.blue())
+                embed.set_footer(text=f"— {author}")
+                await ctx.send(embed=embed)
+            else:
+                await ctx.send("Não consegui obter uma citação 😢")
+        except Exception as e:
+            await ctx.send(f"Erro ao buscar citação: {str(e)}")
     
+    ssl_context = ssl.create_default_context(cafile=certifi.where())
 def setup(bot):
     bot.add_cog(Fun(bot))

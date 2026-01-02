@@ -12,17 +12,13 @@ class Warns(commands.Cog):
     # | `!warns @user` | Mostra quantas advertências o usuário recebeu e motivos (precisa de um sistema de warns). |
 
     # ------------------------
-    # Warning
+    # Warn Helper Function
     # ------------------------
-    @commands.slash_command(
-        name="warning",
-        description="Adds a warning to a specific user."
-    )
-    @commands.has_permissions(moderate_members=True)
-    async def warning(self, interaction, member: discord.Member, reason: str = "No reason provided"):
+    async def add_warn(self, member: discord.Member, reason: str):
+        """Adiciona uma advertência ao usuário no JSON"""
         warn_entry = {
             "reason": reason,
-            "date": datetime.datetime.utcnow().strftime("%Y-%m-%d %H:%M:%S")
+            "date": datetime.datetime().strftime("%Y-%m-%d %H:%M:%S")
         }
 
         try:
@@ -38,7 +34,19 @@ class Warns(commands.Cog):
         with open("warns.json", "w") as f:
             json.dump(warns_data, f, indent=4)
 
+
+    # ------------------------
+    # Warning Command
+    # ------------------------
+    @commands.slash_command(
+        name="warning",
+        description="Adds a warning to a specific user."
+    )
+    @commands.has_permissions(moderate_members=True)
+    async def warning(self, interaction, member: discord.Member, reason: str = "No reason provided"):
+        await self.add_warn(member, reason)
         await interaction.response.send_message(f"⚠ {member.mention} has been warned for: {reason}")
+    
     
     # ------------------------
     # Timeout Listener
@@ -47,6 +55,8 @@ class Warns(commands.Cog):
     async def on_member_update(self, before: discord.Member, after: discord.Member):
         guild = after.guild
         role = discord.utils.get(guild.roles, name="Em Warn")
+        
+        # Usuário entrou em timeout
         if before.communication_disabled_until is None and after.communication_disabled_until is not None:
             try:
                 await after.send("Watch yourself, you are on the blacklist")
@@ -54,30 +64,24 @@ class Warns(commands.Cog):
                 pass
 
             # Adiciona warn no JSON
-        await self.add_warn(after, "Timeout recebido")
+            await self.add_warn(after, "Timeout recebido")
 
             # Adiciona cargo
-        if role:
-            await after.add_roles(role)
+            if role:
+                await after.add_roles(role)
 
-            # Usuário saiu do timeout
+        # Usuário saiu do timeout
         elif before.communication_disabled_until is not None and after.communication_disabled_until is None:
             # Remove cargo
             if role:
                 await after.remove_roles(role)
 
             try:
-                await after.send("✅ Your timeout has been removed. Behave!")
-            except discord.Forbidden:
-                pass
-
-        elif before.communication_disabled_until is not None and after.communication_disabled_until is None:
-            try:
                 await after.send("Your timeout has been removed. Behave!")
             except discord.Forbidden:
                 pass
 
-    # -----------------------
+    # ------------------------
     # Show Warnings
     # ------------------------
     @commands.command(name='warns')
@@ -102,7 +106,7 @@ class Warns(commands.Cog):
         embed = discord.Embed(
             title=f"Advertências de {member}",
             color=discord.Color.red(),
-            timestamp=datetime.datetime.utcnow()
+            timestamp=datetime.datetime()
         )
         embed.set_author(name=str(member), icon_url=member.avatar.url)
         embed.set_footer(text="Sistema de advertências")
