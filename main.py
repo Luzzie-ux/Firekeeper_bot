@@ -11,6 +11,10 @@ load_dotenv()
 TOKEN = os.getenv('DISCORD_BOT_TOKEN')
 GUILD_ID = os.getenv('DISCORD_GUILD_ID')
 
+print(f"TOKEN exists: {TOKEN is not None}")
+print(f"GUILD_ID: {GUILD_ID}")
+print(f"GUILD_ID type: {type(GUILD_ID)}")
+
 intents = discord.Intents.default()
 intents.message_content = True
 intents.members = True
@@ -30,9 +34,12 @@ async def on_ready():
 async def on_member_join(member):
     print(f"✓ Member joined: {member.name}")
 
+#----------------------------------------------
+# comando de bot com prefixo "!"
 @bot.command() 
-async def ola(ctx):
-    await ctx.send('Hello! I am your Firekeeper. How can I assist you today?')
+async def ola(ctx: commands.Context):
+    nome = ctx.author.name
+    await ctx.reply(f'Hello, {nome}! I am your Firekeeper. How can I assist you today?')
 
 #----------------------------------------------
 @bot.slash_command( #help command
